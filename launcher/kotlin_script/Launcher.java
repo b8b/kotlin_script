@@ -40,45 +40,48 @@ public class Launcher implements X509TrustManager, HostnameVerifier, Runnable {
     private final Path localMirror;
     private final Path localRepo;
 
-    private final String kotlinVersion = "2.4.0";
-    private final String kotlinScriptVersion = kotlinVersion + ".34";
+    private final String kotlinVersion = "2.4.20";
+    private final String kotlinScriptVersion = kotlinVersion + ".35";
     private final Path cacheDir;
 
     private final String[] dependencies = new String[] {
             // BEGIN_KOTLIN_SCRIPT_DEPENDENCY_FILE_NAMES
-            "org/cikit/kotlin_script/2.4.0.34/kotlin_script-2.4.0.34.jar",
-            "com/github/ajalt/mordant/mordant-jvm/3.0.2/mordant-jvm-3.0.2.jar",
-            "com/github/ajalt/mordant/mordant-jvm-jna-jvm/3.0.2/mordant-jvm-jna-jvm-3.0.2.jar",
-            "com/github/ajalt/mordant/mordant-jvm-ffm-jvm/3.0.2/mordant-jvm-ffm-jvm-3.0.2.jar",
-            "com/github/ajalt/mordant/mordant-core-jvm/3.0.2/mordant-core-jvm-3.0.2.jar",
-            "com/github/ajalt/colormath/colormath-jvm/3.6.0/colormath-jvm-3.6.0.jar",
-            "org/jetbrains/kotlin/kotlin-stdlib/2.4.0/kotlin-stdlib-2.4.0.jar",
-            "net/java/dev/jna/jna/5.15.0/jna-5.15.0.jar",
+            "org/cikit/kotlin_script/2.4.20.35/kotlin_script-2.4.20.35.jar",
+            "com/github/ajalt/mordant/mordant-jvm/3.1.0/mordant-jvm-3.1.0.jar",
+            "com/github/ajalt/mordant/mordant-jvm-jna-jvm/3.1.0/mordant-jvm-jna-jvm-3.1.0.jar",
+            "com/github/ajalt/mordant/mordant-jvm-ffm-jvm/3.1.0/mordant-jvm-ffm-jvm-3.1.0.jar",
+            "com/github/ajalt/mordant/mordant-core-jvm/3.1.0/mordant-core-jvm-3.1.0.jar",
+            "com/github/ajalt/colormath/colormath-jvm/3.7.0/colormath-jvm-3.7.0.jar",
+            "org/jetbrains/kotlin/kotlin-stdlib/2.4.20/kotlin-stdlib-2.4.20.jar",
+            "org/jetbrains/kotlin/kotlin-build-tools-api/2.4.20/kotlin-build-tools-api-2.4.20.jar",
+            "net/java/dev/jna/jna/5.19.1/jna-5.19.1.jar",
             // END_KOTLIN_SCRIPT_DEPENDENCY_FILE_NAMES
     };
 
     private final byte[][] checksums = new byte[][] {
             // BEGIN_KOTLIN_SCRIPT_DEPENDENCY_CHECKSUMS
-            new byte[]{68, -94, -58, 32, -50, 1, 45, -108, 22, 105, 91, 3, 110, -101, 25, -69, 111, -118, 64, 119, -51, -57, -32, 95, 35, -79, -94, 5, 2, 88, -38, -95},
-            new byte[]{-98, -45, -71, 118, -4, -52, -57, -115, -89, 70, -44, -104, 102, -6, -114, -69, -113, 16, 83, 10, -109, -59, 68, -22, 4, 32, 37, -102, 96, 125, -39, 94},
-            new byte[]{65, 6, 52, 66, -56, -119, 27, 39, 116, 83, 106, -101, -121, -91, 6, 42, 127, -46, 14, 111, 25, 73, -105, 76, 109, -89, 47, 73, 71, 45, 111, 77},
-            new byte[]{16, 34, 71, -124, 18, 92, -97, 23, -126, -63, -44, -15, -45, -113, 61, 84, 35, 111, -52, 85, -64, 48, -94, -83, 0, -53, -28, 48, 110, 22, 43, -92},
-            new byte[]{101, 28, 59, -41, 79, -12, -23, -115, -76, -43, -114, 61, -49, 75, 20, -24, 9, -98, -32, -46, 32, -26, 114, -11, 113, -8, -49, -18, -28, 73, 57, 5},
-            new byte[]{89, -9, 65, -83, -2, 98, 5, 48, 102, 120, 45, -117, 26, 69, -81, -48, 102, -123, -92, -68, 100, -77, 50, 119, -27, 72, 118, -71, -109, -19, -120, 92},
-            new byte[]{-52, -79, 79, -8, 63, -85, -53, 17, 69, -117, 121, -115, -68, -104, 36, 116, -116, -51, -1, -18, -57, -100, -102, -70, 120, -98, 110, -47, -51, -88, 107, 28},
-            new byte[]{-91, 100, 21, -115, 40, -85, 81, 39, -4, 106, -107, -128, 40, -19, 84, 39, -97, -32, -103, -106, 98, -60, 100, 37, -74, -93, -80, -102, 42, 82, 9, 77},
+            new byte[]{-124, 27, 14, 78, -7, -77, -44, 125, -97, 120, -27, 72, -48, -43, 50, 38, 10, 122, 34, -108, 43, -24, 84, -19, -119, -58, 90, 18, 123, -65, 9, 45},
+            new byte[]{-99, 27, 76, 10, -125, 8, -83, -39, -24, 59, -94, 117, -108, 57, 33, -36, -49, -106, -24, 85, -18, -56, 33, -48, 39, -84, 98, -103, 93, -77, 87, 5},
+            new byte[]{-100, -24, 36, -80, -38, 13, 40, -94, -1, -51, 33, -128, 36, 21, 120, 41, -120, -82, -19, 66, -34, -82, -27, -59, -112, -107, 97, -51, 118, -53, -124, -18},
+            new byte[]{-61, -111, 112, 65, 30, 115, -105, 23, 19, -81, -99, -114, 110, -127, 112, 56, -111, -110, 13, -10, -1, -42, 58, 120, 24, 22, -33, -67, -127, -128, 42, 17},
+            new byte[]{88, 67, 115, 22, 33, -79, -8, -113, 71, -51, -92, -41, -92, -21, -114, -40, -13, 90, 102, 24, -117, -83, -124, 92, 52, 87, -115, -64, -39, 37, -37, 71},
+            new byte[]{-31, 95, 4, -16, -85, 109, -96, -53, -6, 67, 50, 109, 18, -4, 94, 89, -47, 89, 32, 14, 40, -41, 47, -37, -14, -89, 43, 71, 34, 119, -111, 125},
+            new byte[]{34, 38, -34, 70, 61, 48, -99, 74, 85, 0, -92, -127, 50, 11, 61, -22, 81, 90, 105, -127, -36, -82, 29, -17, 83, 31, -68, 21, -120, -124, -30, 95},
+            new byte[]{71, -90, 34, -36, -25, 35, 27, 25, 22, 51, 75, 105, -96, 11, -63, 9, 74, -33, 101, 119, -26, 73, 47, -97, 6, -77, -39, -62, 69, 15, -28, 89},
+            new byte[]{79, -79, 65, -35, -114, -10, -80, 88, 95, -4, -18, -92, -68, 73, 96, 47, -68, 99, 18, -6, -105, 126, 44, 72, -121, -108, -22, 62, 106, -81, -20, -82},
             // END_KOTLIN_SCRIPT_DEPENDENCY_CHECKSUMS
     };
     private final long[] sizes = new long[] {
             // BEGIN_KOTLIN_SCRIPT_DEPENDENCY_SIZES
-            76000L,
-            436L,
-            38316L,
-            229126L,
-            653548L,
-            352563L,
-            1841929L,
-            2001532L,
+            80317L,
+            448L,
+            40590L,
+            232844L,
+            648432L,
+            394182L,
+            1853314L,
+            468126L,
+            1950853L,
             // END_KOTLIN_SCRIPT_DEPENDENCY_SIZES
     };
 
@@ -426,8 +429,6 @@ public class Launcher implements X509TrustManager, HostnameVerifier, Runnable {
             final String s = sb.toString();
             if (s.endsWith("_kt")) {
                 mainClass = s.substring(0, s.length() - 3) + "Kt";
-            } else if (s.endsWith("_kts")) {
-                mainClass = s.substring(0, s.length() - 4);
             } else {
                 mainClass = s;
             }

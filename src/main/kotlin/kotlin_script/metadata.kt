@@ -13,7 +13,6 @@ data class MetaData(
     val main: String,
     val inc: List<Script>,
     val dep: List<Dependency>,
-    val compilerArgs: List<String> = listOf(),
 ) {
     fun jarCachePath(jvmTarget: String): Path {
         val checksum = if (inc.isEmpty()) {
@@ -63,7 +62,6 @@ data class MetaData(
             }
             w.write("///$k=${d.subPath}\n")
         }
-        compilerArgs.forEach { w.write("///CARG=$it\n") }
         w.flush()
     }
 
@@ -128,6 +126,5 @@ internal fun parseMetaData(
         mainScript = mainScript,
         inc = scripts ?: emptyList(),
         dep = dep,
-        compilerArgs = metaDataMap["CARG"] ?: emptyList(),
     )
 }

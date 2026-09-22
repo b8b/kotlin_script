@@ -1,8 +1,10 @@
+@file:OptIn(org.jetbrains.kotlin.buildtools.api.ExperimentalBuildToolsApi::class)
+
 package kotlin_script
 
 import com.github.ajalt.mordant.terminal.Terminal
-import java.io.File
 import java.io.IOException
+import java.net.URLClassLoader
 import java.nio.file.*
 import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.attribute.PosixFilePermission
@@ -14,9 +16,19 @@ import java.util.zip.ZipOutputStream
 import kotlin.concurrent.thread
 import kotlin.io.path.*
 import kotlin.system.exitProcess
+import org.jetbrains.kotlin.buildtools.api.BaseCompilationOperation
+import org.jetbrains.kotlin.buildtools.api.CompilationResult
+import org.jetbrains.kotlin.buildtools.api.KotlinLogger
+import org.jetbrains.kotlin.buildtools.api.KotlinToolchains
+import org.jetbrains.kotlin.buildtools.api.SharedApiClassesClassLoader
+import org.jetbrains.kotlin.buildtools.api.arguments.CommonCompilerArguments
+import org.jetbrains.kotlin.buildtools.api.arguments.CompilerPlugin
+import org.jetbrains.kotlin.buildtools.api.arguments.JvmCompilerArguments
+import org.jetbrains.kotlin.buildtools.api.arguments.enums.JvmTarget
+import org.jetbrains.kotlin.buildtools.api.jvm.JvmPlatformToolchain
+import org.jetbrains.kotlin.buildtools.api.jvm.operations.JvmCompilationOperation
 
 class KotlinScript(
-    private val javaHome: Path = findJavaHome(),
     private val mavenRepoUrl: String = System.getenv("M2_CENTRAL_REPO")
         ?.takeIf { v -> v.isNotBlank() }
         ?.trim()
@@ -62,26 +74,123 @@ class KotlinScript(
         }
     }
 
-    private fun kotlinCompilerArgs(
+    private val kotlinJvmTargetEnum: JvmTarget by lazy {
+        JvmTarget.entries.firstOrNull { t -> t.stringValue == kotlinJvmTarget }
+            ?: error("unsupported jvm target: $kotlinJvmTarget")
+    }
+
+    private fun compileInProcess(
         compilerDependencies: List<Path>,
-        compilerPlugins: List<Path>
-    ): Array<String> {
-        val cp = compilerDependencies.joinToString(File.pathSeparator) { f ->
-            //TODO use correct quoting
-            f.toAbsolutePath().toString()
+        compilerPlugins: List<Pair<String, Path>>,
+        compileClassPath: List<Path>,
+        sources: List<Path>,
+        destination: Path,
+        compilerLog: StringBuilder
+    ): CompilationResult {
+        var result: Result<CompilationResult>? = null
+        val compilerThread = thread(name = "kotlin_script-compiler") {
+            result = runCatching {
+                compileInProcessImpl(
+                    compilerDependencies,
+                    compilerPlugins,
+                    compileClassPath,
+                    sources,
+                    destination,
+                    compilerLog
+                )
+            }
         }
-        return arrayOf(
-            (javaHome / "bin" / "java").absolutePathString(),
-            "-Djava.awt.headless=true",
-            "-cp", cp,
-            KOTLIN_JVM_COMPILER_MAIN,
-            *compilerPlugins.map { p ->
-                "-Xplugin=${p.absolutePathString()}"
-            }.toTypedArray(),
-            "-jvm-target", kotlinJvmTarget,
-            "-no-reflect",
-            "-no-stdlib"
+        compilerThread.join()
+        return result?.getOrThrow()
+            ?: error("compiler thread terminated without a result")
+    }
+
+    private fun compileInProcessImpl(
+        compilerDependencies: List<Path>,
+        compilerPlugins: List<Pair<String, Path>>,
+        compileClassPath: List<Path>,
+        sources: List<Path>,
+        destination: Path,
+        compilerLog: StringBuilder
+    ): CompilationResult {
+        val classLoader = URLClassLoader(
+            compilerDependencies.map { f -> f.toUri().toURL() }.toTypedArray(),
+            SharedApiClassesClassLoader()
         )
+        val contextClassLoader = Thread.currentThread().contextClassLoader
+        try {
+            val toolchains = KotlinToolchains.loadImplementation(classLoader)
+            val jvmToolchain = toolchains.getToolchain(
+                JvmPlatformToolchain::class.java
+            )
+            val builder = jvmToolchain.jvmCompilationOperationBuilder(
+                sources,
+                destination
+            )
+            builder.compilerArguments.apply {
+                this[JvmCompilerArguments.CLASSPATH] = compileClassPath
+                this[JvmCompilerArguments.JVM_TARGET] = kotlinJvmTargetEnum
+                this[JvmCompilerArguments.NO_STDLIB] = true
+                this[JvmCompilerArguments.NO_REFLECT] = true
+                if (compilerPlugins.isNotEmpty()) {
+                    this[CommonCompilerArguments.COMPILER_PLUGINS] =
+                        compilerPlugins.map { (id, path) ->
+                            CompilerPlugin(
+                                pluginId = id,
+                                classpath = listOf(path),
+                                rawArguments = emptyList(),
+                                orderingRequirements = emptySet()
+                            )
+                        }
+                }
+            }
+            builder[BaseCompilationOperation.COMPILER_ARGUMENTS_LOG_LEVEL] =
+                when {
+                    trace ->
+                        JvmCompilationOperation.CompilerArgumentsLogLevel.DEBUG
+                    else ->
+                        JvmCompilationOperation.CompilerArgumentsLogLevel.ERROR
+                }
+            val operation = builder.build()
+            toolchains.createBuildSession().use { session ->
+                return session.executeOperation(
+                    operation,
+                    toolchains.createInProcessExecutionPolicy(),
+                    CompilerLogger(compilerLog, trace)
+                )
+            }
+        } finally {
+            Thread.currentThread().contextClassLoader = contextClassLoader
+            classLoader.close()
+        }
+    }
+
+    private class CompilerLogger(
+        private val compilerLog: StringBuilder,
+        private val debugEnabled: Boolean
+    ) : KotlinLogger {
+        override val isDebugEnabled: Boolean get() = debugEnabled
+
+        private fun append(prefix: Char, msg: String, throwable: Throwable?) {
+            compilerLog.append(prefix).append(": ").append(msg).append('\n')
+            throwable?.let { compilerLog.append(it.stackTraceToString()) }
+        }
+
+        override fun error(msg: String, throwable: Throwable?) =
+            append('e', msg, throwable)
+
+        override fun warn(msg: String, throwable: Throwable?) =
+            append('w', msg, throwable)
+
+        override fun info(msg: String) = append('i', msg, null)
+
+        override fun debug(msg: String) {
+            if (debugEnabled) {
+                append('d', msg, null)
+            }
+        }
+
+        override fun lifecycle(msg: String) = append('l', msg, null)
     }
 
     private fun ZipOutputStream.writeFileTree(start: Path) {
@@ -115,11 +224,6 @@ class KotlinScript(
         localRepo / metaData.jarCachePath(kotlinJvmTarget)
 
     fun compile(script: Script): MetaData {
-        val scriptFileName = script.path.name
-        val scriptFileArgs = when (script.path.extension) {
-            "kt" -> listOf(scriptFileName)
-            else -> emptyList()
-        }
         val addClassPath = listOf(kotlinStdlibDependency)
         val metaData = parseMetaData(KOTLIN_SCRIPT_VERSION, script).let { md ->
             md.copy(dep = addClassPath + md.dep.map { d ->
@@ -180,7 +284,7 @@ class KotlinScript(
         }
         val scriptTmpPath = tmp / scriptTmpSubPath
         val scriptTmpParent = scriptTmpPath.parent
-        val incArgs = p.withProgress("initializing $tmp") {
+        val incFiles = p.withProgress("initializing $tmp") {
             if (tmp != scriptTmpParent && !scriptTmpParent.exists()) {
                 scriptTmpParent.createDirectories()
             }
@@ -198,85 +302,54 @@ class KotlinScript(
                 tmpIncFile.outputStream().use { out ->
                     out.write(inc.data)
                 }
-                inc.path.pathString
+                tmpIncFile
             }
         }
 
-        // call compiler
-        val (rc, compilerErrors) = if (scriptFileArgs.isNotEmpty()
-                || incArgs.isNotEmpty()) {
-            resolver.resolveLibs(
-                compilerClassPath,
-                metaData.dep.map { d ->
-                    if (d.version.isBlank()) {
-                        d.copy(version = defaultDependencyVersion(d))
-                    } else {
-                        d
-                    }
-                },
-                compilerDependencies,
-                resolvedDependencies
-            )
-            val kotlinCompilerArgs = kotlinCompilerArgs(
+        val sources = listOf(scriptTmpPath) + incFiles
+        p.trace(
+            "compiling",
+            sources.joinToString(" ") { f -> f.absolutePathString() }
+        )
+
+        resolver.resolveLibs(
+            compilerClassPath,
+            metaData.dep.map { d ->
+                if (d.version.isBlank()) {
+                    d.copy(version = defaultDependencyVersion(d))
+                } else {
+                    d
+                }
+            },
+            compilerDependencies,
+            resolvedDependencies
+        )
+        val compilerLog = StringBuilder()
+        val compilationResult = p.withProgress(
+            "compiling ${scriptTmpPath.fileName}"
+        ) {
+            compileInProcess(
                 compilerDependencies.map { (_, f) -> f.toAbsolutePath() },
                 resolvedDependencies
                     .filter { (d, _) -> d.scope == Scope.Plugin }
-                    .map { (_, f) -> f.toAbsolutePath() }
-            )
-            val compileClassPath = resolvedDependencies
-                .filter { (d, _) -> d.scope == Scope.Compile }
-                .map { (_, f) -> f.toAbsolutePath() }
-            val compileClassPathArgs = when {
-                compileClassPath.isEmpty() -> emptyList()
-                else -> listOf(
-                    "-cp",
-                    compileClassPath.joinToString(File.pathSeparator)
-                )
-            }
-            val compilerArgs: List<String> = listOf(
-                *kotlinCompilerArgs,
-                *metaData.compilerArgs.toTypedArray(),
-                *compileClassPathArgs.toTypedArray(),
-                "-d", tmp.toAbsolutePath().toString(),
-                *scriptFileArgs.toTypedArray(),
-                *incArgs.toTypedArray()
-            )
-            p.trace(*compilerArgs.toTypedArray())
-            p.withProgress("compiling ${(scriptFileArgs + incArgs).first()}") {
-                val compilerLog = scriptTmpParent / "kotlin_script.log"
-                val compilerProcess = ProcessBuilder(compilerArgs)
-                    .directory(scriptTmpParent.toFile())
-                    .redirectErrorStream(true)
-                    .redirectOutput(compilerLog.toFile())
-                    .start()
-                compilerProcess.outputStream.close()
-                val rc = compilerProcess.waitFor()
-                val compilerErrors = compilerLog.readText()
-                rc to compilerErrors
-            }
-        } else {
-            // only need to fetch runtime dependencies
-            resolver.resolveLibs(
-                emptyList(),
-                metaData.dep
-                    .filterNot { d -> d.scope == Scope.Plugin }
-                    .map { d ->
-                        if (d.version.isBlank()) {
-                            d.copy(version = defaultDependencyVersion(d))
-                        } else {
-                            d
-                        }
+                    .map { (d, f) ->
+                        "${d.groupId}:${d.artifactId}" to f.toAbsolutePath()
                     },
-                compilerDependencies,
                 resolvedDependencies
+                    .filter { (d, _) -> d.scope == Scope.Compile }
+                    .map { (_, f) -> f.toAbsolutePath() },
+                sources,
+                tmp,
+                compilerLog
             )
-            0 to ""
         }
 
-        if (rc != 0) {
-            System.err.println(compilerErrors)
-            exitProcess(rc)
+        if (compilationResult != CompilationResult.COMPILATION_SUCCESS) {
+            System.err.println(compilerLog)
+            exitProcess(1)
         }
+
+        System.gc()
 
         // embed metadata into jar
         p.trace("write", (tmp / "kotlin_script.metadata").absolutePathString())
@@ -326,17 +399,17 @@ class KotlinScript(
     }
 
     companion object {
-        private const val KOTLIN_VERSION = "2.4.0"
+        private const val KOTLIN_VERSION = "2.4.20"
         private const val KOTLIN_GROUP_ID = "org.jetbrains.kotlin"
 
-        private const val KOTLIN_SCRIPT_VERSION = "$KOTLIN_VERSION.34"
+        private const val KOTLIN_SCRIPT_VERSION = "$KOTLIN_VERSION.35"
 
         private val kotlinStdlibDependency = Dependency(
             groupId = KOTLIN_GROUP_ID,
             artifactId = "kotlin-stdlib",
             version = KOTLIN_VERSION,
-            sha256 = "ccb14ff83fabcb11458b798dbc9824748ccdffeec79c9aba789e6ed1cda86b1c",
-            size = 1841929
+            sha256 = "2226de463d309d4a5500a481320b3dea515a6981dcae1def531fbc158884e25f",
+            size = 1853314
         )
 
         private val compilerClassPath = listOf(
@@ -346,43 +419,36 @@ class KotlinScript(
                 groupId = KOTLIN_GROUP_ID,
                 artifactId = "kotlin-build-tools-compat",
                 version = KOTLIN_VERSION,
-                sha256 = "1fe7397a60b230a82ffdca2d59615dde7ac5720cec0892204a9818f30e80c16c",
-                size = 135623
+                sha256 = "937d2961fc0b957a50c3d85a14fcc1bd0585f2229164136895b623691660c9b4",
+                size = 135979
             ),
             Dependency(
                 groupId = KOTLIN_GROUP_ID,
                 artifactId = "kotlin-build-tools-impl",
                 version = KOTLIN_VERSION,
-                sha256 = "076c0a7f84d303f1e390774410c8678b8b584faa3f642435f93d2e4e81dabe7c",
-                size = 3156999
-            ),
-            Dependency(
-                groupId = KOTLIN_GROUP_ID,
-                artifactId = "kotlin-build-tools-cri-impl",
-                version = KOTLIN_VERSION,
-                sha256 = "5168b866945f6ac1ffcb6d4c88cf582497249469c2e4a4eafc0bcd35b5a264a9",
-                size = 569001
+                sha256 = "68fb6f266a66463a1ba3ddb99b96e5eb202ab19a5ca4e3b56dad5eec62641c7d",
+                size = 3455815
             ),
             Dependency(
                 groupId = KOTLIN_GROUP_ID,
                 artifactId = "kotlin-compiler-runner",
                 version = KOTLIN_VERSION,
-                sha256 = "ad9608152740e92d94a278b4ff2ca82c4bf5ff8ef219220e3c07aeb554638cee",
-                size = 20376
+                sha256 = "cc467c5b63daa7441d6bfb72f3d559d68836ce61cdbf9fc8e1e3a76ec4883d2e",
+                size = 20366
+            ),
+            Dependency(
+                groupId = KOTLIN_GROUP_ID,
+                artifactId = "kotlin-daemon-client",
+                version = KOTLIN_VERSION,
+                sha256 = "89532756fc258fbde177cf1654383f15127c048d17525141c922e9aa0969d997",
+                size = 265892
             ),
             Dependency(
                 groupId = KOTLIN_GROUP_ID,
                 artifactId = "kotlin-compiler-embeddable",
                 version = KOTLIN_VERSION,
-                sha256 = "c2b25e8c1c93ec416ba4327f5e31eaec0f0c8847241b9353e294b8db9dce564f",
-                size = 60351320
-            ),
-            Dependency(
-                groupId = KOTLIN_GROUP_ID,
-                artifactId = "kotlin-build-tools-api",
-                version = KOTLIN_VERSION,
-                sha256 = "66917335497f9ab75a36c34b3d90bad2bc8dc256c34b2413ecd0c9467fcf597d",
-                size = 310931
+                sha256 = "cf97161430683fb9af96dc6a7017ffae1fe8737b80d12eee11f2fe3e76f8ded8",
+                size = 58593245
             ),
             Dependency(
                 groupId = "org.jetbrains.kotlin",
@@ -393,10 +459,10 @@ class KotlinScript(
             ),
             Dependency(
                 groupId = KOTLIN_GROUP_ID,
-                artifactId = "kotlin-daemon-client",
+                artifactId = "kotlin-build-tools-cri-impl",
                 version = KOTLIN_VERSION,
-                sha256 = "f546f0b3699c4984f320dd03080de05cad61064208ba8f37df0d3f8f4a7fd14a",
-                size = 251406
+                sha256 = "277d2acc8f7dbef364dca33f777b9ceeaf5fd803f07652c2bda14e155f83076f",
+                size = 568962
             ),
             Dependency(
                 groupId = "org.jetbrains",
@@ -407,24 +473,31 @@ class KotlinScript(
             ),
             Dependency(
                 groupId = KOTLIN_GROUP_ID,
-                artifactId = "kotlin-script-runtime",
-                version = KOTLIN_VERSION,
-                sha256 = "196e8ecbf63daf477e34e67c2f871ee232ae7bf8b377432d876d1bbf9d273de3",
-                size = 46564
-            ),
-            Dependency(
-                groupId = KOTLIN_GROUP_ID,
                 artifactId = "kotlin-daemon-embeddable",
                 version = KOTLIN_VERSION,
-                sha256 = "383093af5e078435b60043d19bfa83eb6191be0f4d13a28fb1c8a0f3ab24fe66",
-                size = 381838
+                sha256 = "eef72cf8f17e6d98d33e5b7c7e1cab31a1cf5fc34084dd5e563e7b1f3ef53435",
+                size = 393409
             ),
             Dependency(
                 groupId = KOTLIN_GROUP_ID,
                 artifactId = "kotlin-tooling-core",
                 version = KOTLIN_VERSION,
-                sha256 = "59ea305372e3a2b7417764dcfecf645066a0d9b1792ab40afd15c1cc8535b58a",
-                size = 89051
+                sha256 = "5fc5db083803232857408ed5c25bcc307c703b04bdef6cb2c34ebf4db611a622",
+                size = 89152
+            ),
+            Dependency(
+                groupId = KOTLIN_GROUP_ID,
+                artifactId = "kotlin-build-tools-api",
+                version = KOTLIN_VERSION,
+                sha256 = "47a622dce7231b1916334b69a00bc1094adf6577e6492f9f06b3d9c2450fe459",
+                size = 468126
+            ),
+            Dependency(
+                groupId = KOTLIN_GROUP_ID,
+                artifactId = "kotlin-script-runtime",
+                version = KOTLIN_VERSION,
+                sha256 = "fc5a19df78be445d84e8352e0d01098a6a8181324aa50c6f7bf850338e81e1b4",
+                size = 46531
             ),
             Dependency(
                 groupId = "org.jetbrains.kotlinx",
@@ -444,12 +517,6 @@ class KotlinScript(
             *(9 .. 25).map(Int::toString).toTypedArray()
         )
 
-        private const val KOTLIN_JS_COMPILER_MAIN =
-            "org.jetbrains.kotlin.cli.js.K2JSCompiler"
-
-        private const val KOTLIN_JVM_COMPILER_MAIN =
-                "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler"
-
         private const val MANIFEST_PATH = "META-INF/MANIFEST.MF"
 
         private fun cleanup(dir: Path) {
@@ -467,14 +534,6 @@ class KotlinScript(
             } catch (ex: Throwable) {
                 System.err.println("warning: exception on cleanup: $ex")
             }
-        }
-
-        private fun findJavaHome(): Path {
-            val javaHome = Path(System.getProperty("java.home"))
-            return javaHome.parent?.takeIf { p ->
-                // detekt jdk
-                javaHome.endsWith("jre") && (p / "bin" / "java").isExecutable()
-            } ?: javaHome
         }
 
         @JvmStatic

@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "org.cikit"
-version = "2.4.0.34"
+version = "2.4.20.35"
 
 java {
     toolchain {
@@ -49,6 +49,7 @@ val examples by sourceSets
 
 dependencies {
     implementation(kotlin("stdlib"))
+    implementation("org.jetbrains.kotlin:kotlin-build-tools-api:2.4.20")
     implementation("com.github.ajalt.mordant:mordant-jvm:3.+") {
         exclude(group = "com.github.ajalt.mordant", module = "mordant-jvm-graal-ffi-jvm")
     }
