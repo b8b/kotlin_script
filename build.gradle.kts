@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "org.cikit"
-version = "2.4.20.35"
+version = "2.5.0.36"
 
 java {
     toolchain {
@@ -43,9 +43,9 @@ configurations {
 fun DependencyHandler.examplesImplementation(dependencyNotation: Any): Dependency? =
         add("examplesImplementation", dependencyNotation)
 
-val main by sourceSets
-val launcher by sourceSets
-val examples by sourceSets
+val main = sourceSets.getByName("main")
+val launcher = sourceSets.getByName("launcher")
+val examples = sourceSets.getByName("examples")
 
 dependencies {
     implementation(kotlin("stdlib"))
@@ -63,6 +63,7 @@ dependencies {
     examplesImplementation(main.runtimeClasspath)
     examplesImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.+")
     examplesImplementation("org.apache.commons:commons-compress:1.+")
+    examplesImplementation("commons-codec:commons-codec:1.23.0")
     examplesImplementation("org.eclipse.jdt:ecj:3.33.0")
     examplesImplementation("com.pi4j:pi4j-core:1.2")
     examplesImplementation("org.bouncycastle:bcpkix-jdk18on:1.+")
@@ -77,15 +78,15 @@ dependencyLocking {
     lockAllConfigurations()
 }
 
-val kotlinSourcesJar by tasks
+val kotlinSourcesJar = tasks.getByName("kotlinSourcesJar")
 
-val dokkaJar by tasks.registering(Jar::class) {
+val dokkaJar = tasks.register<Jar>("dokkaJar") {
     group = JavaBasePlugin.DOCUMENTATION_GROUP
     description = "Assembles fake Kotlin docs"
     archiveClassifier.set("javadoc")
 }
 
-val mainJar by tasks.named<Jar>("jar")
+val mainJar = tasks.named<Jar>("jar")
 
 tasks.jar {
     dependsOn("generatePomFileForMavenJavaPublication")
@@ -185,7 +186,7 @@ tasks.register<JavaExec>("installMainJar") {
     mainClass = "InstallKt"
     args = listOf(
         "install-main-jar",
-        mainJar.outputs.files.singleFile.toString()
+        mainJar.get().outputs.files.singleFile.toString()
     )
 }
 

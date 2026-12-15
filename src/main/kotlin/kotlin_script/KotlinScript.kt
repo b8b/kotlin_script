@@ -399,17 +399,17 @@ class KotlinScript(
     }
 
     companion object {
-        private const val KOTLIN_VERSION = "2.4.20"
+        private const val KOTLIN_VERSION = "2.5.0"
         private const val KOTLIN_GROUP_ID = "org.jetbrains.kotlin"
 
-        private const val KOTLIN_SCRIPT_VERSION = "$KOTLIN_VERSION.35"
+        private const val KOTLIN_SCRIPT_VERSION = "$KOTLIN_VERSION.36"
 
         private val kotlinStdlibDependency = Dependency(
             groupId = KOTLIN_GROUP_ID,
             artifactId = "kotlin-stdlib",
             version = KOTLIN_VERSION,
-            sha256 = "2226de463d309d4a5500a481320b3dea515a6981dcae1def531fbc158884e25f",
-            size = 1853314
+            sha256 = "6163cdd7e635d01bf9f0329f9b4e7f67bb46454497c235e82d129fee470183a7",
+            size = 1906666
         )
 
         private val compilerClassPath = listOf(
@@ -419,36 +419,36 @@ class KotlinScript(
                 groupId = KOTLIN_GROUP_ID,
                 artifactId = "kotlin-build-tools-compat",
                 version = KOTLIN_VERSION,
-                sha256 = "937d2961fc0b957a50c3d85a14fcc1bd0585f2229164136895b623691660c9b4",
-                size = 135979
+                sha256 = "f3e8c33ac2f9233e73ea6ced12ef883c20b43bf24a498f654ec82d2d6b7cf38f",
+                size = 172621
             ),
             Dependency(
                 groupId = KOTLIN_GROUP_ID,
                 artifactId = "kotlin-build-tools-impl",
                 version = KOTLIN_VERSION,
-                sha256 = "68fb6f266a66463a1ba3ddb99b96e5eb202ab19a5ca4e3b56dad5eec62641c7d",
-                size = 3455815
+                sha256 = "8cc03d8c0021b0794f5b8f4d383081bb9f9a8b0b9b7cdd5de9430a822de4317e",
+                size = 6968393
+            ),
+            Dependency(
+                groupId = KOTLIN_GROUP_ID,
+                artifactId = "typescript-export-standalone-embeddable",
+                version = KOTLIN_VERSION,
+                sha256 = "89bd2639ee7dd85727fad2bdab007ef201ee39ea5444580d66e9fc8c941c8633",
+                size = 11378167
             ),
             Dependency(
                 groupId = KOTLIN_GROUP_ID,
                 artifactId = "kotlin-compiler-runner",
                 version = KOTLIN_VERSION,
-                sha256 = "cc467c5b63daa7441d6bfb72f3d559d68836ce61cdbf9fc8e1e3a76ec4883d2e",
-                size = 20366
-            ),
-            Dependency(
-                groupId = KOTLIN_GROUP_ID,
-                artifactId = "kotlin-daemon-client",
-                version = KOTLIN_VERSION,
-                sha256 = "89532756fc258fbde177cf1654383f15127c048d17525141c922e9aa0969d997",
-                size = 265892
+                sha256 = "03d19c51a40df983c363a19184c176c46159f85b38d80f6158bbaf6eb280e6fa",
+                size = 20340
             ),
             Dependency(
                 groupId = KOTLIN_GROUP_ID,
                 artifactId = "kotlin-compiler-embeddable",
                 version = KOTLIN_VERSION,
-                sha256 = "cf97161430683fb9af96dc6a7017ffae1fe8737b80d12eee11f2fe3e76f8ded8",
-                size = 58593245
+                sha256 = "16f389272d6bfd2a02dde9b2f5b99048de8a55ffa03877accb45ec46fba15b81",
+                size = 59197151
             ),
             Dependency(
                 groupId = "org.jetbrains.kotlin",
@@ -461,8 +461,15 @@ class KotlinScript(
                 groupId = KOTLIN_GROUP_ID,
                 artifactId = "kotlin-build-tools-cri-impl",
                 version = KOTLIN_VERSION,
-                sha256 = "277d2acc8f7dbef364dca33f777b9ceeaf5fd803f07652c2bda14e155f83076f",
-                size = 568962
+                sha256 = "50ad893a619caccd92f06694a07b71ad0b792bfbcf8ef5e0639bc5d96e3391b7",
+                size = 577539
+            ),
+            Dependency(
+                groupId = KOTLIN_GROUP_ID,
+                artifactId = "kotlin-daemon-client",
+                version = KOTLIN_VERSION,
+                sha256 = "08e9ecbf0a46fd02a8e6936d63ec07dead9603c516fbf3658a207e8626666e47",
+                size = 249707
             ),
             Dependency(
                 groupId = "org.jetbrains",
@@ -473,31 +480,10 @@ class KotlinScript(
             ),
             Dependency(
                 groupId = KOTLIN_GROUP_ID,
-                artifactId = "kotlin-daemon-embeddable",
-                version = KOTLIN_VERSION,
-                sha256 = "eef72cf8f17e6d98d33e5b7c7e1cab31a1cf5fc34084dd5e563e7b1f3ef53435",
-                size = 393409
-            ),
-            Dependency(
-                groupId = KOTLIN_GROUP_ID,
                 artifactId = "kotlin-tooling-core",
                 version = KOTLIN_VERSION,
-                sha256 = "5fc5db083803232857408ed5c25bcc307c703b04bdef6cb2c34ebf4db611a622",
-                size = 89152
-            ),
-            Dependency(
-                groupId = KOTLIN_GROUP_ID,
-                artifactId = "kotlin-build-tools-api",
-                version = KOTLIN_VERSION,
-                sha256 = "47a622dce7231b1916334b69a00bc1094adf6577e6492f9f06b3d9c2450fe459",
-                size = 468126
-            ),
-            Dependency(
-                groupId = KOTLIN_GROUP_ID,
-                artifactId = "kotlin-script-runtime",
-                version = KOTLIN_VERSION,
-                sha256 = "fc5a19df78be445d84e8352e0d01098a6a8181324aa50c6f7bf850338e81e1b4",
-                size = 46531
+                sha256 = "4dc5ec54a924c0d66d6f918e67aa28a569275a64cdfdaab11061c9eb9bb16b67",
+                size = 89529
             ),
             Dependency(
                 groupId = "org.jetbrains.kotlinx",
@@ -505,6 +491,20 @@ class KotlinScript(
                 version = "1.8.0",
                 sha256 = "9860906a1937490bf5f3b06d2f0e10ef451e65b95b269f22daf68a3d1f5065c5",
                 size = 1548360
+            ),
+            Dependency(
+                groupId = KOTLIN_GROUP_ID,
+                artifactId = "kotlin-daemon-embeddable",
+                version = KOTLIN_VERSION,
+                sha256 = "68e7b6065b9270e64143b73156898182f9c167c4922ad921d5c1791872a52f8d",
+                size = 372674
+            ),
+            Dependency(
+                groupId = KOTLIN_GROUP_ID,
+                artifactId = "kotlin-build-tools-api",
+                version = KOTLIN_VERSION,
+                sha256 = "68077e48da6fe8ebcaf03371eb7e0b0103e75256e8a37f57b60fd8e48d3e6b7a",
+                size = 575956
             ),
             // END_COMPILER_CLASS_PATH
         )
