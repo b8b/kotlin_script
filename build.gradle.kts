@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "org.cikit"
-version = "2.5.0.36"
+version = "2.5.0.37"
 
 java {
     toolchain {

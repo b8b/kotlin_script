@@ -413,7 +413,7 @@ class KotlinScript(
         private const val KOTLIN_VERSION = "2.5.0"
         private const val KOTLIN_GROUP_ID = "org.jetbrains.kotlin"
 
-        private const val KOTLIN_SCRIPT_VERSION = "$KOTLIN_VERSION.36"
+        private const val KOTLIN_SCRIPT_VERSION = "$KOTLIN_VERSION.37"
 
         private val kotlinStdlibDependency = Dependency(
             groupId = KOTLIN_GROUP_ID,

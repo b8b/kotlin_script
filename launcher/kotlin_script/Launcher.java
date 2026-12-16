@@ -41,12 +41,12 @@ public class Launcher implements X509TrustManager, HostnameVerifier, Runnable {
     private final Path localRepo;
 
     private final String kotlinVersion = "2.5.0";
-    private final String kotlinScriptVersion = kotlinVersion + ".36";
+    private final String kotlinScriptVersion = kotlinVersion + ".37";
     private final Path cacheDir;
 
     private final String[] dependencies = new String[] {
             // BEGIN_KOTLIN_SCRIPT_DEPENDENCY_FILE_NAMES
-            "org/cikit/kotlin_script/2.5.0.36/kotlin_script-2.5.0.36.jar",
+            "org/cikit/kotlin_script/2.5.0.37/kotlin_script-2.5.0.37.jar",
             "com/github/ajalt/mordant/mordant-jvm/3.1.1/mordant-jvm-3.1.1.jar",
             "com/github/ajalt/mordant/mordant-jvm-jna-jvm/3.1.1/mordant-jvm-jna-jvm-3.1.1.jar",
             "com/github/ajalt/mordant/mordant-jvm-ffm-jvm/3.1.1/mordant-jvm-ffm-jvm-3.1.1.jar",
@@ -60,7 +60,7 @@ public class Launcher implements X509TrustManager, HostnameVerifier, Runnable {
 
     private final byte[][] checksums = new byte[][] {
             // BEGIN_KOTLIN_SCRIPT_DEPENDENCY_CHECKSUMS
-            new byte[]{-37, 51, 17, -47, -2, -57, -69, -16, -5, 48, -83, 31, -53, -82, -70, -31, 72, -58, 10, -3, -54, -18, 47, 114, 119, 103, 53, 106, -72, -24, -78, 76},
+            new byte[]{91, 9, 126, -76, 12, 101, 41, -2, 86, 103, -99, -65, -29, -1, -69, 38, -128, -75, -74, 99, -97, -18, -88, -35, -6, -70, 63, 35, 92, 52, 120, -22},
             new byte[]{-99, 27, 76, 10, -125, 8, -83, -39, -24, 59, -94, 117, -108, 57, 33, -36, -49, -106, -24, 85, -18, -56, 33, -48, 39, -84, 98, -103, 93, -77, 87, 5},
             new byte[]{-100, -24, 36, -80, -38, 13, 40, -94, -1, -51, 33, -128, 36, 21, 120, 41, -120, -82, -19, 66, -34, -82, -27, -59, -112, -107, 97, -51, 118, -53, -124, -18},
             new byte[]{106, 6, 119, 111, 98, -100, 90, -50, -124, -22, -81, -92, -44, 7, -19, -72, 0, 81, -57, 34, 88, 21, -17, -114, -42, -124, 11, 64, -26, -43, 31, -14},
@@ -73,7 +73,7 @@ public class Launcher implements X509TrustManager, HostnameVerifier, Runnable {
     };
     private final long[] sizes = new long[] {
             // BEGIN_KOTLIN_SCRIPT_DEPENDENCY_SIZES
-            80215L,
+            80536L,
             448L,
             40590L,
             233427L,
