@@ -306,14 +306,21 @@ class KotlinScript(
             }
         }
 
-        val sources = listOf(scriptTmpPath) + incFiles
-        p.trace(
-            "compiling",
-            sources.joinToString(" ") { f -> f.absolutePathString() }
-        )
+        val sources = (listOf(scriptTmpPath) + incFiles).filter { f ->
+            when (f.extension) {
+                "kt", "kts" -> true
+                else -> false
+            }
+        }
+        if (sources.isNotEmpty()) {
+            p.trace(
+                "compiling",
+                sources.joinToString(" ") { f -> f.absolutePathString() }
+            )
+        }
 
         resolver.resolveLibs(
-            compilerClassPath,
+            if (sources.isEmpty()) emptyList() else compilerClassPath,
             metaData.dep.map { d ->
                 if (d.version.isBlank()) {
                     d.copy(version = defaultDependencyVersion(d))
@@ -325,23 +332,27 @@ class KotlinScript(
             resolvedDependencies
         )
         val compilerLog = StringBuilder()
-        val compilationResult = p.withProgress(
-            "compiling ${scriptTmpPath.fileName}"
-        ) {
-            compileInProcess(
-                compilerDependencies.map { (_, f) -> f.toAbsolutePath() },
-                resolvedDependencies
-                    .filter { (d, _) -> d.scope == Scope.Plugin }
-                    .map { (d, f) ->
-                        "${d.groupId}:${d.artifactId}" to f.toAbsolutePath()
-                    },
-                resolvedDependencies
-                    .filter { (d, _) -> d.scope == Scope.Compile }
-                    .map { (_, f) -> f.toAbsolutePath() },
-                sources,
-                tmp,
-                compilerLog
-            )
+        val compilationResult = if (sources.isEmpty()) {
+            CompilationResult.COMPILATION_SUCCESS
+        } else {
+            p.withProgress(
+                "compiling ${scriptTmpPath.fileName}"
+            ) {
+                compileInProcess(
+                    compilerDependencies.map { (_, f) -> f.toAbsolutePath() },
+                    resolvedDependencies
+                        .filter { (d, _) -> d.scope == Scope.Plugin }
+                        .map { (d, f) ->
+                            "${d.groupId}:${d.artifactId}" to f.toAbsolutePath()
+                        },
+                    resolvedDependencies
+                        .filter { (d, _) -> d.scope == Scope.Compile }
+                        .map { (_, f) -> f.toAbsolutePath() },
+                    sources,
+                    tmp,
+                    compilerLog
+                )
+            }
         }
 
         if (compilationResult != CompilationResult.COMPILATION_SUCCESS) {
