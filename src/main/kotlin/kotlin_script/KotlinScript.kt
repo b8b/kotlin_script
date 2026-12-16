@@ -525,7 +525,7 @@ class KotlinScript(
 
         private val supportedJavaVersions = listOf(
             "1.8",
-            *(9 .. 25).map(Int::toString).toTypedArray()
+            *(9 .. 28).map(Int::toString).toTypedArray()
         )
 
         private const val MANIFEST_PATH = "META-INF/MANIFEST.MF"
